@@ -6,6 +6,7 @@ import { CalendarDays, MapPin, PackageCheck } from "lucide-react";
 
 export default function BatchCard({ batch, index = 0 }) {
   const soldOut = batch.availableKg <= 0;
+  const batchId = batch.id || batch._id;
   return (
     <motion.article className="batch-card" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.06, duration: 0.45 }} whileHover={{ y: -6 }}>
       <div className="batch-image-wrap">
@@ -25,7 +26,7 @@ export default function BatchCard({ batch, index = 0 }) {
             <strong>৳{batch.pricePerKg}</strong><span> / kg</span>
             <small><PackageCheck size={14} /> {batch.availableKg.toLocaleString()} kg available</small>
           </div>
-          <Link className="button button-outline" href={`/batches/${batch.id}`}>View Details</Link>
+          <Link className="button button-outline" href={`/batches/${batchId}`}>View Details</Link>
         </div>
       </div>
     </motion.article>

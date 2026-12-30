@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PublicLayout from "@/components/public/PublicLayout";
@@ -8,16 +8,30 @@ import { batches, districts } from "@/data/krishihaat";
 import { useSession } from "@/lib/auth-client";
 import { CalendarDays, MapPin, ShieldCheck, Store } from "lucide-react";
 import { toast } from "sonner";
+import { API_BASE_URL, apiRequest } from "@/lib/api-contract";
 
 export default function BatchDetailsPage({ params }) {
   const resolvedParams = use(params);
-  const batch = batches.find((item) => item.id === resolvedParams.id);
+  const demoBatch = batches.find((item) => item.id === resolvedParams.id);
+  const [remoteState, setRemoteState] = useState(null);
   const { data: session } = useSession();
   const router = useRouter();
   const [quantity, setQuantity] = useState(batch?.minOrderKg || 1);
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
+  useEffect(() => {
+    if (!API_BASE_URL) return;
+    const controller = new AbortController();
+    apiRequest(`/api/batches/${resolvedParams.id}`, { signal: controller.signal })
+      .then((result) => setRemoteState({ batch: result.batch || result, error: null }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setRemoteState({ batch: null, error: error.message });
+      });
+    return () => controller.abort();
+  }, [resolvedParams.id]);
+  const batch = API_BASE_URL ? remoteState?.batch : demoBatch;
+  const loadingBatch = Boolean(API_BASE_URL && !remoteState);
 
   const soldOut = batch?.availableKg <= 0;
   const harvestPassed = batch ? new Date(batch.harvestDate) < new Date() : false;
@@ -26,13 +40,32 @@ export default function BatchDetailsPage({ params }) {
   const total = useMemo(() => (Number(quantity) || 0) * (batch?.pricePerKg || 0) + (batch?.deliveryCharge || 0), [quantity, batch]);
   const quantityError = !batch ? "" : !Number.isInteger(Number(quantity)) ? "Quantity must be a whole number." : Number(quantity) < batch.minOrderKg ? `Minimum order is ${batch.minOrderKg} kg.` : Number(quantity) > batch.availableKg ? `Only ${batch.availableKg} kg is available.` : "";
 
-  if (!batch) return <PublicLayout><div className="empty-state not-found"><h1>Harvest batch not found</h1><p>This batch may have moved or been removed.</p><Link className="button button-primary" href="/batches">Back to harvests</Link></div></PublicLayout>;
+  if (loadingBatch) return <PublicLayout><div className="loading-screen"><span className="loading-mark"></span><p>Loading harvest details…</p></div></PublicLayout>;
+  if (!batch) return <PublicLayout><div className="empty-state not-found"><h1>{remoteState?.error ? "Harvest details unavailable" : "Harvest batch not found"}</h1><p>{remoteState?.error || "This batch may have moved or been removed."}</p><Link className="button button-primary" href="/batches">Back to harvests</Link></div></PublicLayout>;
 
-  function checkout(event) {
+  async function checkout(event) {
     event.preventDefault();
     if (quantityError) return toast.error(quantityError);
     if (!phone || !district || !address) return toast.error("Complete all delivery details.");
-    toast.success("Stripe Checkout is ready to connect.");
+    if (!API_BASE_URL) return toast.error("Order checkout is unavailable until the backend API is configured.");
+    try {
+      const result = await apiRequest("/api/orders", {
+        method: "POST",
+        authenticated: true,
+        body: JSON.stringify({
+          batchId: batch.id || batch._id,
+          quantityKg: Number(quantity),
+          buyerPhone: phone,
+          deliveryDistrict: district,
+          deliveryAddress: address,
+        }),
+      });
+      const checkoutUrl = result.checkoutUrl || result.url;
+      if (!checkoutUrl) throw new Error("The server did not return a Stripe Checkout URL.");
+      window.location.href = checkoutUrl;
+    } catch (error) {
+      toast.error(error.message || "Could not start Stripe Checkout.");
+    }
   }
 
   function beginPreorder() {
