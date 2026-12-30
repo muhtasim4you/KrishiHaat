@@ -25,6 +25,19 @@ export const auth = betterAuth({
       farmName: { type: "string", required: false, input: true },
       isVerified: { type: "boolean", required: false, defaultValue: false, input: false },
     },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => ({
+            data: {
+              ...user,
+              role: user.role === "operator" ? "operator" : "user",
+              isVerified: false,
+            },
+          }),
+        },
+      },
+    },
   },
   trustedOrigins: [
     "http://localhost:3000",

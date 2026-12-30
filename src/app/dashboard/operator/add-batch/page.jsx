@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { crops, districts } from "@/data/krishihaat";
 import { toast } from "sonner";
+import { useSession } from "@/lib/auth-client";
 
 export default function AddBatchPage() {
   const [busy, setBusy] = useState(false);
+  const { data: session } = useSession();
   function submit(event) { event.preventDefault(); setBusy(true); setTimeout(() => { setBusy(false); toast.success("Batch saved. It is now open."); }, 600); }
+  if (!session?.user?.isVerified) return <div><div className="dashboard-heading"><div><p>Operator verification</p><h1>Add a Harvest Batch</h1></div></div><div className="verification-banner"><div><strong>Your account is waiting for admin verification.</strong><p>You can create batches after you are verified.</p></div><span>Pending</span></div></div>;
   return <div><div className="dashboard-heading"><div><p>Verified operator</p><h1>Add a Harvest Batch</h1></div></div><section className="dashboard-panel form-panel"><form onSubmit={submit} className="auth-form">
     <div className="form-grid">
       <label><span>Operator name</span><input value="Abdul Karim" readOnly /></label><label><span>Email</span><input value="karim@barind.test" readOnly /></label>

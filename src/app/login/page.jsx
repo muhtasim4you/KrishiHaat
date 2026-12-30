@@ -1,23 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn } from "@/lib/auth-client";
+import { signIn, useSession } from "@/lib/auth-client";
 import { Leaf } from "lucide-react";
 import { toast } from "sonner";
 
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: session, isPending } = useSession();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const callback = searchParams.get("callbackURL");
+  const loginDestination = callback?.startsWith("/") && !callback.startsWith("//") ? callback : "/dashboard";
 
-  function destination() {
-    const callback = searchParams.get("callbackURL");
-    if (callback?.startsWith("/") && !callback.startsWith("//")) return callback;
-    return "/dashboard/user";
-  }
+  useEffect(() => {
+    if (!isPending && session) router.replace(loginDestination);
+  }, [isPending, session, loginDestination, router]);
 
   async function submit(event) {
     event.preventDefault();
@@ -25,10 +26,10 @@ export default function LoginPage() {
     setBusy(true);
     const data = new FormData(event.currentTarget);
     try {
-      const result = await signIn.email({ email: data.get("email"), password: data.get("password"), callbackURL: destination() });
+      const result = await signIn.email({ email: data.get("email"), password: data.get("password"), callbackURL: loginDestination });
       if (result?.error) throw new Error(result.error.message || "Wrong email or password.");
       toast.success("Welcome back to KrishiHaat.");
-      router.push(destination());
+      router.push(loginDestination);
       router.refresh();
     } catch (submitError) {
       setError(submitError.message);
@@ -41,12 +42,14 @@ export default function LoginPage() {
   async function googleLogin() {
     setBusy(true);
     try {
-      await signIn.social({ provider: "google", callbackURL: destination() });
+      await signIn.social({ provider: "google", callbackURL: loginDestination });
     } catch (submitError) {
       toast.error(submitError.message || "Google sign-in could not be started.");
       setBusy(false);
     }
   }
+
+  if (isPending || session) return <div className="loading-screen"><span className="loading-mark"></span><p>Opening your account…</p></div>;
 
   return (
     <main className="auth-shell">

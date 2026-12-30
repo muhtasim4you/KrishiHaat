@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signUp } from "@/lib/auth-client";
+import { signUp, useSession } from "@/lib/auth-client";
 import { districts } from "@/data/krishihaat";
 import { Leaf } from "lucide-react";
 import { toast } from "sonner";
@@ -17,9 +17,14 @@ function passwordError(password) {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [accountType, setAccountType] = useState("user");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isPending && session) router.replace("/dashboard");
+  }, [isPending, session, router]);
 
   async function submit(event) {
     event.preventDefault();
@@ -52,6 +57,8 @@ export default function RegisterPage() {
       setBusy(false);
     }
   }
+
+  if (isPending || session) return <div className="loading-screen"><span className="loading-mark"></span><p>Opening your account…</p></div>;
 
   return (
     <main className="auth-shell register-shell">

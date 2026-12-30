@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarChart3, Boxes, ChevronLeft, ClipboardList, CreditCard, LayoutDashboard, Leaf, Menu, PackagePlus, Sprout, UserRound, Users, Wheat, X } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
@@ -29,22 +29,31 @@ const menus = {
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { data: session, isPending } = useSession();
   const [open, setOpen] = useState(false);
-  const roleParam = searchParams.get("role");
-  const role = session?.user?.role || (["user","operator","admin"].includes(roleParam) ? roleParam : "user");
-  const user = session?.user || { name: `${role[0].toUpperCase()}${role.slice(1)} Preview`, email: `${role}@krishihaat.test`, role };
+  const role = session?.user?.role || "user";
+  const user = session?.user;
+  const ownDashboard = role === "admin" ? "/dashboard/admin" : role === "operator" ? "/dashboard/operator" : "/dashboard/user";
+  const requiredRole = pathname.startsWith("/dashboard/admin")
+    ? "admin"
+    : pathname.startsWith("/dashboard/operator")
+      ? "operator"
+      : pathname.startsWith("/dashboard/user")
+        ? "user"
+        : null;
 
   useEffect(() => {
-    if (!isPending && !session && pathname.startsWith("/dashboard") && !pathname.includes("?")) {
-      // Demo mode keeps private routes visible; production authentication will redirect here.
+    if (isPending) return;
+    if (!session) {
+      router.replace(`/login?callbackURL=${encodeURIComponent(pathname)}`);
+      return;
     }
-  }, [isPending, session, pathname]);
+    if (requiredRole && role !== requiredRole) router.replace(ownDashboard);
+  }, [isPending, session, pathname, requiredRole, role, ownDashboard, router]);
 
-  if (role === "operator" && pathname.startsWith("/dashboard/admin")) router.replace("/dashboard/operator");
-  if (role === "admin" && pathname.startsWith("/dashboard/user")) router.replace("/dashboard/admin");
-  if (role === "admin" && pathname.startsWith("/dashboard/operator")) router.replace("/dashboard/admin");
+  if (isPending || !session || (requiredRole && role !== requiredRole)) {
+    return <div className="loading-screen"><span className="loading-mark"></span><p>Checking your account…</p></div>;
+  }
 
   return (
     <div className="dashboard-shell">
