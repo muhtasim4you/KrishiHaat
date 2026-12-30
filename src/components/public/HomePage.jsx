@@ -7,7 +7,10 @@ import { batches, crops } from "@/data/krishihaat";
 import BatchCard from "./BatchCard";
 
 export default function HomePage() {
-  const openBatches = batches.filter((batch) => batch.status === "open").slice(0, 6);
+  const openBatches = batches
+    .filter((batch) => batch.status === "open" && batch.availableKg > 0)
+    .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
+    .slice(0, 6);
   return (
     <>
       <section className="hero">
