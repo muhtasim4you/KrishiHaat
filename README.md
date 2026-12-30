@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# KrishiHaat
 
-## Getting Started
+KrishiHaat is a farm-to-home harvest pre-order platform for verified farmer groups and city buyers. Buyers reserve upcoming produce in kilograms, operators manage harvest batches and fulfilment, and admins manage crops and users.
 
-First, run the development server:
+## Live deployment
+
+Add the deployed frontend URL here after deployment.
+
+## Key features
+
+- Responsive public marketplace with harvest search, category/district filters and pagination UI
+- Batch details, live price summary and Stripe-ready pre-order flow
+- BetterAuth email/password and Google login
+- Buyer, operator and admin dashboard layouts
+- Operator verification and batch management screens
+- Admin crop, user, batch and transaction management screens
+- Gemini-ready AI harvest assistant UI
+- Loading, 404 and Stripe success/fail/cancel states
+- Sonner toasts and role-specific mock/demo data for frontend development
+
+## Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` - start Next.js development mode
+- `npm run build` - create a production build
+- `npm run lint` - run ESLint
+- `npm run start` - start the production server
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` to `.env.local` for client variables and keep server secrets in `.env`. Never commit real credentials.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Payment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The frontend uses a Stripe-ready checkout contract. SSLCommerz was replaced by Stripe for this implementation. The Express backend should create Stripe Checkout sessions from server-calculated order totals and expose success/cancel webhook handling.
 
-## Deploy on Vercel
+## Packages
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Next.js 16 / React 19
+- BetterAuth and MongoDB adapter
+- Tailwind CSS / HeroUI styles
+- Framer Motion
+- Recharts
+- Sonner
+- Lucide React
