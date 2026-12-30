@@ -42,6 +42,21 @@ Copy `.env.example` to `.env.local` for client variables and keep server secrets
 
 The frontend uses a Stripe-ready checkout contract. SSLCommerz was replaced by Stripe for this implementation. The Express backend should create Stripe Checkout sessions from server-calculated order totals and expose success/cancel webhook handling.
 
+## Backend API handoff
+
+Set `NEXT_PUBLIC_API_URL` to the Express API origin. The frontend’s API helper obtains a BetterAuth JWT from `/api/auth/token` and sends protected calls as `Authorization: Bearer <token>`.
+
+- `GET /api/batches?search=&category=&district=&sort=&page=&limit=` returns `{ batches, total, page, totalPages }`.
+- `GET /api/batches/:id` returns a batch.
+- `POST /api/orders` accepts `{ batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress }` and returns a Stripe `checkoutUrl`; amount and availability must be recalculated on the server.
+- `GET /api/payments/stripe/session?session_id=` returns the verified order after the Stripe webhook confirms payment.
+- `POST /api/ai/assistant` accepts `{ message }` and returns `{ answer }`; Gemini credentials remain on the server.
+- Buyer: `GET /api/orders/my`, `GET /api/payments/my`.
+- Operator: `GET /api/operator/stats`, `GET /api/batches/my`, `POST /api/batches`, `PATCH /api/batches/:id`, `DELETE /api/batches/:id`, `PATCH /api/batches/:id/status`, `GET /api/batches/:id/orders`.
+- Admin: `GET/POST /api/crops`, `PATCH/DELETE /api/crops/:id`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/verify`, `GET /api/admin/batches`, `GET /api/admin/payments`, `GET /api/admin/stats`.
+
+Local sample data is only a frontend preview; real operations require these backend endpoints.
+
 ## Packages
 
 - Next.js 16 / React 19

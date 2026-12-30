@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Leaf, Menu, ShoppingBasket, X } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 function Brand({ inverse = false }) {
   return (
@@ -34,6 +35,16 @@ export default function PublicLayout({ children }) {
 
   const role = user?.role || "user";
   const dashboard = role === "admin" ? "/dashboard/admin" : role === "operator" ? "/dashboard/operator" : "/dashboard/user";
+  async function logout() {
+    try {
+      const result = await signOut();
+      if (result?.error) throw new Error(result.error.message || "Could not log out.");
+      toast.success("You’re logged out.");
+      router.push("/login");
+    } catch (error) {
+      toast.error(error.message || "Could not log out.");
+    }
+  }
 
   return (
     <div className="site-shell">
@@ -51,7 +62,7 @@ export default function PublicLayout({ children }) {
                 ["/assistant", "AI Assistant"],
                 ["/about", "About"],
               ].map(([href, label]) => (
-                <Link key={href} href={href} className={pathname === href ? "active" : ""}>{label}</Link>
+                <Link key={href} href={href} onClick={() => setMenuOpen(false)} className={pathname === href || (href === "/batches" && pathname.startsWith("/batches/")) ? "active" : ""}>{label}</Link>
               ))}
             </div>
             <div className="nav-actions">
@@ -66,7 +77,7 @@ export default function PublicLayout({ children }) {
                       <span className="role-badge">{role}</span>
                       <Link href={dashboard}>Dashboard</Link>
                       <Link href="/dashboard/profile">Profile</Link>
-                      <button type="button" onClick={() => signOut({ fetchOptions: { onSuccess: () => router.push("/login") } })}>Log out</button>
+                      <button type="button" onClick={logout}>Log out</button>
                     </div>
                   )}
                 </div>

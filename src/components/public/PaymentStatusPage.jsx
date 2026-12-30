@@ -29,19 +29,21 @@ export default function PaymentStatusPage({ status }) {
   const Icon = icons[status];
   const sessionId = params.get("session_id");
   const orderId = params.get("orderId");
+  const paymentQuery = params.toString();
   const batchId = result?.batchId || params.get("batchId");
 
   useEffect(() => {
     if (isPending) return;
     if (!session) {
-      router.replace(`/login?callbackURL=${encodeURIComponent(`/payment/${status}`)}`);
+      const currentPath = `/payment/${status}${paymentQuery ? `?${paymentQuery}` : ""}`;
+      router.replace(`/login?callbackURL=${encodeURIComponent(currentPath)}`);
       return;
     }
     if (session.user.role !== "user") {
       const target = session.user.role === "admin" ? "/dashboard/admin" : "/dashboard/operator";
       router.replace(target);
     }
-  }, [isPending, session, router, status]);
+  }, [isPending, session, router, status, paymentQuery]);
 
   useEffect(() => {
     if (status !== "success" || !API_BASE_URL || (!sessionId && !orderId) || !session) return;

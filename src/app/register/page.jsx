@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const { data: session, isPending } = useSession();
   const [accountType, setAccountType] = useState("user");
   const [error, setError] = useState("");
+  const [passwordErrorText, setPasswordErrorText] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,8 @@ export default function RegisterPage() {
     const data = new FormData(event.currentTarget);
     const password = data.get("password");
     const validationError = passwordError(password);
-    if (validationError) { setError(validationError); return; }
+    if (validationError) { setPasswordErrorText(validationError); return; }
+    setPasswordErrorText("");
     setBusy(true);
     const role = accountType === "operator" ? "operator" : "user";
     try {
@@ -78,7 +80,7 @@ export default function RegisterPage() {
             <label><span>District</span><select name="district" required><option value="">Select district</option>{districts.map((item) => <option key={item}>{item}</option>)}</select></label>
             {accountType === "operator" && <label className="full-field"><span>Farm / group name</span><input name="farmName" required placeholder="Example: Barind Mango Growers" /></label>}
             <label className="full-field"><span>{accountType === "operator" ? "Farm address" : "Address"}</span><textarea name="address" required placeholder="Area, road and delivery details" /></label>
-            <label className="full-field"><span>Password</span><input name="password" type="password" required minLength={6} placeholder="6+ characters, upper & lowercase" /><small>At least 6 characters, with an uppercase and a lowercase letter.</small></label>
+            <label className="full-field"><span>Password</span><input name="password" type="password" required minLength={6} placeholder="6+ characters, upper & lowercase" onChange={()=>setPasswordErrorText("")}/><small>At least 6 characters, with an uppercase and a lowercase letter.</small>{passwordErrorText&&<small className="field-error" role="alert">{passwordErrorText}</small>}</label>
           </div>
           <button className="button button-primary button-full" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
         </form>
