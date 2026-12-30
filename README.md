@@ -46,7 +46,7 @@ The frontend uses a Stripe-ready checkout contract. SSLCommerz was replaced by S
 
 Set `NEXT_PUBLIC_API_URL` to the Express API origin. The frontend’s API helper obtains a BetterAuth JWT from `/api/auth/token` and sends protected calls as `Authorization: Bearer <token>`.
 
-- `GET /api/batches?search=&category=&district=&sort=&page=&limit=` returns `{ batches, total, page, totalPages }`.
+- `GET /api/batches?search=&category=&district=&sort=&page=&limit=&availableOnly=` returns `{ batches, total, page, totalPages }`. Set `availableOnly=true` to exclude batches with no remaining stock; the homepage requests six soonest available batches.
 - `GET /api/batches/:id` returns a batch.
 - `POST /api/orders` accepts `{ batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress }` and returns a Stripe `checkoutUrl`; amount and availability must be recalculated on the server.
 - `GET /api/payments/stripe/session?session_id=` returns the verified order after the Stripe webhook confirms payment.

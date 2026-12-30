@@ -1,16 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, BadgeCheck, Sprout, WalletCards, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, RefreshCw, Sprout, WalletCards, Truck } from "lucide-react";
 import { batches, crops } from "@/data/krishihaat";
+import { API_BASE_URL, apiRequest } from "@/lib/api-contract";
 import BatchCard from "./BatchCard";
 
 export default function HomePage() {
-  const openBatches = batches
+  const previewBatches = batches
     .filter((batch) => batch.status === "open" && batch.availableKg > 0)
     .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
     .slice(0, 6);
+  const [remoteState, setRemoteState] = useState({ loading: Boolean(API_BASE_URL), data: [], error: null });
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!API_BASE_URL) return;
+    const controller = new AbortController();
+    apiRequest("/api/batches?limit=6&sort=soonest&availableOnly=true", { signal: controller.signal })
+      .then((result) => {
+        if (!Array.isArray(result?.batches)) throw new Error("The harvest list response was invalid.");
+        const available = result.batches
+          .filter((batch) => batch.status === "open" && Number(batch.availableKg) > 0)
+          .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
+          .slice(0, 6);
+        setRemoteState({ loading: false, data: available, error: null });
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setRemoteState({ loading: false, data: [], error: error.message });
+      });
+    return () => controller.abort();
+  }, [revision]);
+
+  const openBatches = API_BASE_URL ? remoteState.data : previewBatches;
+  function retryBatches() {
+    setRemoteState({ loading: true, data: [], error: null });
+    setRevision((value) => value + 1);
+  }
+
   return (
     <>
       <section className="hero">
@@ -41,7 +70,27 @@ export default function HomePage() {
             <div><p className="eyebrow">Fresh from the field</p><h2>Open harvest batches</h2></div>
             <Link href="/batches" className="text-link">View all batches <ArrowRight size={16} /></Link>
           </div>
-          <div className="batch-grid">{openBatches.map((batch, index) => <BatchCard key={batch.id} batch={batch} index={index} />)}</div>
+          {remoteState.loading ? (
+            <div className="batch-grid" aria-label="Loading harvest batches">
+              {Array.from({ length: 3 }, (_, index) => <div className="batch-skeleton" key={index} />)}
+            </div>
+          ) : remoteState.error ? (
+            <div className="empty-state">
+              <h2>Harvests are temporarily unavailable</h2>
+              <p>{remoteState.error}</p>
+              <button className="button button-primary" onClick={retryBatches}>
+                <RefreshCw size={16} /> Try again
+              </button>
+            </div>
+          ) : openBatches.length ? (
+            <div className="batch-grid">{openBatches.map((batch, index) => <BatchCard key={batch.id || batch._id} batch={batch} index={index} />)}</div>
+          ) : (
+            <div className="empty-state">
+              <h2>No open harvests right now</h2>
+              <p>Please check back soon or browse all batches.</p>
+              <Link href="/batches" className="button button-primary">Browse all batches</Link>
+            </div>
+          )}
         </div>
       </section>
 
