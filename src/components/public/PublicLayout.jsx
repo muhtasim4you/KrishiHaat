@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Leaf, Menu, ShoppingBasket, X } from "lucide-react";
-import { useSession } from "@/lib/auth-client";
+import { signOut, useSession } from "@/lib/auth-client";
 
 function Brand({ inverse = false }) {
   return (
@@ -17,16 +17,12 @@ function Brand({ inverse = false }) {
 
 export default function PublicLayout({ children }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
   const user = session?.user;
-
-  useEffect(() => {
-    setMenuOpen(false);
-    setProfileOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     function close(event) {
@@ -70,7 +66,7 @@ export default function PublicLayout({ children }) {
                       <span className="role-badge">{role}</span>
                       <Link href={dashboard}>Dashboard</Link>
                       <Link href="/dashboard/profile">Profile</Link>
-                      <button type="button" onClick={() => window.location.assign("/login")}>Log out</button>
+                      <button type="button" onClick={() => signOut({ fetchOptions: { onSuccess: () => router.push("/login") } })}>Log out</button>
                     </div>
                   )}
                 </div>

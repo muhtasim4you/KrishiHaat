@@ -19,14 +19,14 @@ export default function BatchDetailsPage({ params }) {
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
 
-  if (!batch) return <PublicLayout><div className="empty-state not-found"><h1>Harvest batch not found</h1><p>This batch may have moved or been removed.</p><Link className="button button-primary" href="/batches">Back to harvests</Link></div></PublicLayout>;
-
-  const soldOut = batch.availableKg <= 0;
-  const harvestPassed = new Date(batch.harvestDate) < new Date();
+  const soldOut = batch?.availableKg <= 0;
+  const harvestPassed = batch ? new Date(batch.harvestDate) < new Date() : false;
   const role = session?.user?.role || "guest";
   const user = session?.user;
-  const total = useMemo(() => (Number(quantity) || 0) * batch.pricePerKg + batch.deliveryCharge, [quantity, batch]);
-  const quantityError = !Number.isInteger(Number(quantity)) ? "Quantity must be a whole number." : Number(quantity) < batch.minOrderKg ? `Minimum order is ${batch.minOrderKg} kg.` : Number(quantity) > batch.availableKg ? `Only ${batch.availableKg} kg is available.` : "";
+  const total = useMemo(() => (Number(quantity) || 0) * (batch?.pricePerKg || 0) + (batch?.deliveryCharge || 0), [quantity, batch]);
+  const quantityError = !batch ? "" : !Number.isInteger(Number(quantity)) ? "Quantity must be a whole number." : Number(quantity) < batch.minOrderKg ? `Minimum order is ${batch.minOrderKg} kg.` : Number(quantity) > batch.availableKg ? `Only ${batch.availableKg} kg is available.` : "";
+
+  if (!batch) return <PublicLayout><div className="empty-state not-found"><h1>Harvest batch not found</h1><p>This batch may have moved or been removed.</p><Link className="button button-primary" href="/batches">Back to harvests</Link></div></PublicLayout>;
 
   function checkout(event) {
     event.preventDefault();
