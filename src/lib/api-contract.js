@@ -26,7 +26,9 @@ export async function apiRequest(path, options = {}) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || "The request could not be completed.");
   }
-  return response.json();
+  if (response.status === 204) return null;
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
 }
 
 export function getDemoBatches(searchParams, limit = 9) {
