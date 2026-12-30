@@ -3,20 +3,32 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
 const client = new MongoClient(process.env.MONGODB_URI);
-const db = client.db(KrishiHaat);
+const db = client.db();
 
 export const auth = betterAuth({
-    emailAndPassword: {
-        enabled: true,
-        autoSignIn: false
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: true,
+  },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     },
-    socialProviders: {
-        google: {
-            clientId: process.env.GOOGLE_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        },
+  },
+  user: {
+    additionalFields: {
+      role: { type: "string", required: false, defaultValue: "user", input: true },
+      phone: { type: "string", required: false, input: true },
+      district: { type: "string", required: false, input: true },
+      address: { type: "string", required: false, input: true },
+      farmName: { type: "string", required: false, input: true },
+      isVerified: { type: "boolean", required: false, defaultValue: false, input: false },
     },
-    database: mongodbAdapter(db, {
-        client,
-    }),
+  },
+  trustedOrigins: [
+    "http://localhost:3000",
+    process.env.NEXT_PUBLIC_APP_URL,
+  ].filter(Boolean),
+  database: mongodbAdapter(db, { client }),
 });
