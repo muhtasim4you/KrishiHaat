@@ -62,7 +62,7 @@ export default function PaymentStatusPage({ status }) {
   if (isPending || !session || session.user.role !== "user") return <div className="loading-screen"><span className="loading-mark"></span><p>Verifying your account…</p></div>;
   const needsConfirmation = status === "success" && !result;
   const heading = status === "success" && result
-    ? result.paymentStatus === "refund_pending" ? "Harvest sold out — refund pending" : "Your pre-order is confirmed"
+    ? result.paymentStatus === "refund_pending" ? "Batch no longer available — refund pending" : "Your pre-order is confirmed"
     : copy[status].title;
   const detail = status === "success" && result
     ? `${result.batchTitle} · ${result.quantityKg} kg · ৳${Number(result.totalAmount).toLocaleString()}`

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, BadgeCheck, RefreshCw, Sprout, WalletCards, Truck } from "lucide-react";
-import { batches, crops } from "@/data/krishihaat";
+import { batches, crops as demoCrops } from "@/data/krishihaat";
 import { API_BASE_URL, apiRequest } from "@/lib/api-contract";
+import { useApiData } from "@/lib/use-api-data";
 import BatchCard from "./BatchCard";
 
 export default function HomePage() {
@@ -15,6 +16,8 @@ export default function HomePage() {
     .slice(0, 6);
   const [remoteState, setRemoteState] = useState({ loading: Boolean(API_BASE_URL), data: [], error: null });
   const [revision, setRevision] = useState(0);
+  const { data: crops, error: cropsError, loading: cropsLoading } = useApiData("/api/crops", demoCrops, { dataKey: "crops" });
+  const activeCrops = cropsLoading ? [] : crops.filter((crop) => crop.isActive);
 
   useEffect(() => {
     if (!API_BASE_URL) return;
@@ -121,8 +124,9 @@ export default function HomePage() {
             <Link href="/batches" className="button button-primary">Explore crops <ArrowRight size={17} /></Link>
           </div>
           <div className="crop-grid">
-            {crops.map((crop) => (
-              <Link href={`/batches?search=${encodeURIComponent(crop.name)}`} className="crop-card" key={crop.id}>
+            {!activeCrops.length && <p>{cropsLoading ? "Loading crops…" : cropsError ? "Crops are temporarily unavailable." : "No crops in season right now."}</p>}
+            {activeCrops.map((crop) => (
+              <Link href={`/batches?search=${encodeURIComponent(crop.name)}`} className="crop-card" key={crop.id || crop._id}>
                 <img src={crop.image} alt={crop.name} />
                 <div><h3>{crop.name}</h3><span>{crop.category} · {crop.season}</span></div>
               </Link>
