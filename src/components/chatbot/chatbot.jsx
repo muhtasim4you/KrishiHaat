@@ -1,130 +1,93 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MessageCircle, Send, X } from "lucide-react";
+import { apiRequest } from "@/lib/api-contract";
+import { useSession } from "@/lib/auth-client";
+
+export const OPEN_CHAT_EVENT = "krishihaat:open-chat";
+
+const greeting = {
+  role: "assistant",
+  content: "হ্যালো! I’m the KrishiHaat harvest assistant. Tell me the crop, kg and district you need, in Bangla or English.",
+};
 
 export default function Chatbot() {
-    const [isOpen, setIsOpen] = useState(false);
-    const [input, setInput] = useState("");
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [messages, setMessages] = useState([
-        {
-            role: "assistant",
-            content: "হ্যালো! আমাদের website সম্পর্কে কী জানতে চান?",
-        },
-    ]);
+  const pathname = usePathname();
+  const { data: session } = useSession();
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [messages, setMessages] = useState([greeting]);
+  const messagesEndRef = useRef(null);
+  const role = session?.user?.role;
 
-    const messagesEndRef = useRef(null);
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener(OPEN_CHAT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+  }, []);
 
-    // নতুন message এলে chat window-এর সর্বশেষ message-এ scroll করবে
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, isLoading]);
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages, isLoading, isOpen]);
 
-    const handleSubmit = async (event) => {
-        event.preventDefault();
-        const text = input.trim();
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || isLoading) return;
 
-        if (!text || isLoading) return;
+    const nextMessages = [...messages, { role: "user", content: text }];
+    setMessages(nextMessages);
+    setInput("");
+    setError("");
+    setIsLoading(true);
+    try {
+      const { reply } = await apiRequest("/api/ai/chat", {
+        method: "POST",
+        authenticated: true,
+        body: JSON.stringify({ messages: nextMessages.slice(-12) }),
+      });
+      setMessages((previous) => [...previous, { role: "assistant", content: reply }]);
+    } catch (requestError) {
+      setError(requestError.message || "The assistant is unavailable. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
-        const nextMessages = [
-            ...messages,
-            { role: "user", content: text },
-        ];
-
-        setMessages(nextMessages);
-        setInput("");
-        setError("");
-        setIsLoading(true);
-
-        try {
-            const response = await fetch("/api/chat", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages: nextMessages }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Request failed");
-            }
-
-            setMessages((previous) => [
-                ...previous,
-                { role: "assistant", content: data.reply },
-            ]);
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "দুঃখিত, request পাঠানো যায়নি। আবার চেষ্টা করুন।"
-            );
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <>
-            {isOpen && (
-                <section className="fixed bottom-20 right-4 z-50 flex h-[min(520px,75vh)] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-white shadow-xl">
-                    <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
-                        <div>
-                            <h3 className="font-semibold">Website Assistant</h3>
-                            <p className="text-xs text-slate-300">Ask us anything</p>
-                        </div>
-                        <button type="button" onClick={() => setIsOpen(false)}>
-                            ✕
-                        </button>
-                    </div>
-
-                    <div className="flex-1 space-y-3 overflow-y-auto p-3">
-                        {messages.map((message, index) => (
-                            <div
-                                key={index}
-                                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${message.role === "user"
-                                        ? "ml-auto bg-blue-600 text-white"
-                                        : "bg-slate-100 text-slate-800"
-                                    }`}
-                            >
-                                {message.content}
-                            </div>
-                        ))}
-
-                        {isLoading && (
-                            <p className="text-sm text-slate-500">উত্তর তৈরি হচ্ছে...</p>
-                        )}
-
-                        {error && <p className="text-sm text-red-600">{error}</p>}
-                        <div ref={messagesEndRef} />
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="flex gap-2 border-t p-3">
-                        <input
-                            value={input}
-                            onChange={(event) => setInput(event.target.value)}
-                            placeholder="আপনার প্রশ্ন লিখুন..."
-                            className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        <button
-                            type="submit"
-                            disabled={!input.trim() || isLoading}
-                            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-                        >
-                            {isLoading ? "Sending..." : "Send"}
-                        </button>
-                    </form>
-                </section>
-            )}
-
-            <button
-                type="button"
-                onClick={() => setIsOpen((open) => !open)}
-                className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-5 py-3 font-medium text-white shadow-lg"
-            >
-                {isOpen ? "Close Chat" : "Chat with us"}
-            </button>
-        </>
-    );
+  return (
+    <>
+      {isOpen && (
+        <section className="chat-panel" aria-label="AI harvest assistant">
+          <div className="chat-panel-head">
+            <div><strong>Harvest Assistant</strong><small>Answers from today’s open batches</small></div>
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close chat"><X size={18} /></button>
+          </div>
+          <div className="chat-panel-body" aria-live="polite">
+            {messages.map((message, index) => <p key={index} className={`chat-bubble ${message.role}`}>{message.content}</p>)}
+            {isLoading && <p className="chat-bubble assistant">Looking through the harvests…</p>}
+            {error && <p className="field-error" role="alert">{error}</p>}
+            <div ref={messagesEndRef} />
+          </div>
+          {role === "user" ? (
+            <form onSubmit={handleSubmit} className="chat-panel-form">
+              <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="I need 10 kg of mango…" aria-label="Your message" />
+              <button type="submit" disabled={!input.trim() || isLoading} aria-label="Send"><Send size={17} /></button>
+            </form>
+          ) : (
+            <p className="chat-panel-note">
+              {role ? "The assistant is available to buyer accounts." : <><Link href={`/login?callbackURL=${encodeURIComponent(pathname)}`}>Log in</Link> with a buyer account to chat.</>}
+            </p>
+          )}
+        </section>
+      )}
+      <button type="button" className="chat-toggle" onClick={() => setIsOpen((open) => !open)}>
+        <MessageCircle size={18} /> {isOpen ? "Close chat" : "Chat with us"}
+      </button>
+    </>
+  );
 }

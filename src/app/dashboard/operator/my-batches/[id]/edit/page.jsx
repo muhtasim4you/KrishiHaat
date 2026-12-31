@@ -1,5 +1,6 @@
 "use client";
 
+import ImageField from "@/components/dashboard/ImageField";
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { batches, crops as demoCrops, districts } from "@/data/krishihaat";
@@ -60,7 +61,7 @@ export default function EditBatchPage({ params }) {
     <label><span>District</span><select name="district" defaultValue={batch.district} required>{districts.map((district)=><option key={district}>{district}</option>)}</select></label>
     <label className="full-field"><span>Title</span><input name="title" defaultValue={batch.title} required/></label>
     <label className="full-field"><span>Description</span><textarea name="description" defaultValue={batch.description} required/></label>
-    <label className="full-field"><span>Image URL</span><input name="image" type="url" defaultValue={batch.image} required/></label>
+    <ImageField defaultValue={batch.image} required />
     <label><span>Harvest date</span><input name="harvestDate" type="date" defaultValue={new Date(batch.harvestDate).toISOString().slice(0,10)} required/></label>
     <label><span>Total kg · {Number(batch.totalKg)-Number(batch.availableKg)} already sold</span><input name="totalKg" type="number" min={Number(batch.totalKg)-Number(batch.availableKg)} defaultValue={batch.totalKg} required/></label>
     <label><span>Price per kg</span><input name="pricePerKg" type="number" min="1" defaultValue={batch.pricePerKg} required/></label>

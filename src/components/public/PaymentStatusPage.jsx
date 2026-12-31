@@ -3,76 +3,95 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, CirclePause, CircleX } from "lucide-react";
+import { toast } from "sonner";
 import PublicLayout from "@/components/public/PublicLayout";
 import { useSession } from "@/lib/auth-client";
-import { API_BASE_URL, apiRequest } from "@/lib/api-contract";
-import { CheckCircle2, CirclePause, CircleX } from "lucide-react";
+import { apiRequest } from "@/lib/api-contract";
 
-const icons = {
-  success: CheckCircle2,
-  fail: CircleX,
-  cancel: CirclePause,
-};
+const icons = { success: CheckCircle2, fail: CircleX, cancel: CirclePause };
 
 const copy = {
   success: { eyebrow: "Stripe checkout", title: "Checking your payment", detail: "We’re confirming your payment status with the server." },
   fail: { eyebrow: "Payment unsuccessful", title: "Nothing was charged", detail: "Your payment could not be completed. You can safely try again." },
-  cancel: { eyebrow: "Checkout cancelled", title: "Your order was not completed", detail: "No charge was made. You can return to the harvest and try again." },
+  cancel: { eyebrow: "Checkout cancelled", title: "Nothing was charged", detail: "You cancelled the payment, so your order was not placed. You can return to the harvest and try again." },
+  unverified: { eyebrow: "Payment not confirmed", title: "We couldn’t confirm your payment", detail: "Check My Orders in a few minutes before paying again." },
 };
+
+function describe(order) {
+  const summary = `${order.batchTitle} · ${order.quantityKg} kg · ৳${Number(order.totalAmount).toLocaleString()}`;
+  if (order.paymentStatus === "refund_pending") {
+    return { eyebrow: "Refund pending", title: "Sold out — refund pending", detail: `${summary}. This batch became unavailable while you were paying, so your order was cancelled and your payment is waiting to be refunded.` };
+  }
+  if (order.paymentStatus === "paid") return { eyebrow: "Payment verified", title: "Your pre-order is confirmed", detail: summary };
+  return copy.unverified;
+}
 
 export default function PaymentStatusPage({ status }) {
   const router = useRouter();
   const params = useSearchParams();
   const { data: session, isPending } = useSession();
-  const [result, setResult] = useState(null);
+  const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
-  const Icon = icons[status];
   const sessionId = params.get("session_id");
-  const orderId = params.get("orderId");
   const paymentQuery = params.toString();
-  const batchId = result?.batchId || params.get("batchId");
+  const role = session?.user?.role;
+  const batchId = order?.batchId || params.get("batchId");
 
   useEffect(() => {
     if (isPending) return;
-    if (!session) {
+    if (!role) {
       const currentPath = `/payment/${status}${paymentQuery ? `?${paymentQuery}` : ""}`;
       router.replace(`/login?callbackURL=${encodeURIComponent(currentPath)}`);
-      return;
+    } else if (role !== "user") {
+      router.replace(role === "admin" ? "/dashboard/admin" : "/dashboard/operator");
     }
-    if (session.user.role !== "user") {
-      const target = session.user.role === "admin" ? "/dashboard/admin" : "/dashboard/operator";
-      router.replace(target);
-    }
-  }, [isPending, session, router, status, paymentQuery]);
+  }, [isPending, role, router, status, paymentQuery]);
 
   useEffect(() => {
-    if (status !== "success" || !API_BASE_URL || (!sessionId && !orderId) || !session) return;
+    if (role !== "user") return;
+    if (status !== "success") {
+      toast.error(status === "cancel" ? "Payment cancelled." : "Payment was not completed.", { id: "payment" });
+      return;
+    }
+    if (!sessionId) return;
     const controller = new AbortController();
-    const search = new URLSearchParams();
-    if (sessionId) search.set("session_id", sessionId);
-    if (orderId) search.set("orderId", orderId);
-    apiRequest(`/api/payments/stripe/session?${search}`, { authenticated: true, signal: controller.signal })
-      .then((response) => setResult(response.order || response))
+    apiRequest(`/api/payments/stripe/session?session_id=${encodeURIComponent(sessionId)}`, { authenticated: true, signal: controller.signal })
+      .then((result) => {
+        setOrder(result.order);
+        if (result.order.paymentStatus === "paid") toast.success("Payment successful. Your pre-order is confirmed.", { id: "payment" });
+        else toast.warning(describe(result.order).title, { id: "payment" });
+      })
       .catch((requestError) => {
         if (requestError.name !== "AbortError") setError(requestError.message);
       });
     return () => controller.abort();
-  }, [status, sessionId, orderId, session]);
+  }, [status, sessionId, role]);
 
-  if (isPending || !session || session.user.role !== "user") return <div className="loading-screen"><span className="loading-mark"></span><p>Verifying your account…</p></div>;
-  const needsConfirmation = status === "success" && !result;
-  const heading = status === "success" && result
-    ? result.paymentStatus === "refund_pending" ? "Batch no longer available — refund pending" : "Your pre-order is confirmed"
-    : copy[status].title;
-  const detail = status === "success" && result
-    ? `${result.batchTitle} · ${result.quantityKg} kg · ৳${Number(result.totalAmount).toLocaleString()}`
-    : status === "success" && error
-      ? error
-      : status === "success" && !API_BASE_URL
-        ? "This frontend preview does not process payments. Configure the Express API to verify Stripe Checkout."
-        : status === "success" && !sessionId && !orderId
-          ? "We haven’t received a Stripe session reference. Your order can only be confirmed by the payment server."
-          : copy[status].detail;
+  if (isPending || role !== "user") return <div className="loading-screen"><span className="loading-mark"></span><p>Verifying your account…</p></div>;
 
-  return <PublicLayout><section className="payment-page"><div className={`payment-card ${status === "success" && result?.paymentStatus !== "refund_pending" ? "success" : ""}`}><Icon size={54}/><p className="eyebrow">{status === "success" && result ? "Payment verified" : copy[status].eyebrow}</p><h1>{heading}</h1><p>{detail}</p>{status === "success" && result?.tranId && <p className="transaction-reference">Transaction ID: <strong>{result.tranId}</strong></p>}<div className="payment-actions"><Link className="button button-primary" href="/dashboard/user/orders">View my orders</Link>{status === "success" && batchId ? <Link className="button button-ghost" href={`/batches/${batchId}`}>Back to batch</Link> : <Link className="button button-ghost" href="/batches">Browse harvests</Link>}</div>{needsConfirmation && API_BASE_URL && !error && <small className="payment-waiting">Waiting for the payment confirmation from the server…</small>}</div></section></PublicLayout>;
+  const unverified = params.get("reason") === "unverified" || (status === "success" && (error || !sessionId));
+  const content = order ? describe(order) : unverified ? copy.unverified : copy[status];
+  const confirmed = order?.paymentStatus === "paid";
+  const Icon = order && !confirmed ? CirclePause : icons[status];
+
+  return (
+    <PublicLayout>
+      <section className="payment-page">
+        <div className={`payment-card ${confirmed ? "success" : ""}`}>
+          <Icon size={54} />
+          <p className="eyebrow">{content.eyebrow}</p>
+          <h1>{content.title}</h1>
+          <p>{content.detail}</p>
+          {order && <p className="transaction-reference">Transaction ID: <strong>{order.tranId}</strong></p>}
+          <div className="payment-actions">
+            <Link className="button button-primary" href="/dashboard/user/orders">View my orders</Link>
+            {batchId
+              ? <Link className="button button-ghost" href={`/batches/${batchId}`}>Back to batch</Link>
+              : <Link className="button button-ghost" href="/batches">Browse harvests</Link>}
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
+  );
 }

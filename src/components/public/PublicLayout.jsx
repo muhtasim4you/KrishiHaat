@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Leaf, Menu, ShoppingBasket, X } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
+import { OPEN_CHAT_EVENT } from "@/components/chatbot/chatbot";
 
 function Brand({ inverse = false }) {
   return (
@@ -63,6 +64,7 @@ export default function PublicLayout({ children }) {
               ].map(([href, label]) => (
                 <Link key={href} href={href} onClick={() => setMenuOpen(false)} className={pathname === href || (href === "/batches" && pathname.startsWith("/batches/")) ? "active" : ""}>{label}</Link>
               ))}
+              <button type="button" onClick={() => { setMenuOpen(false); window.dispatchEvent(new Event(OPEN_CHAT_EVENT)); }}>AI Assistant</button>
             </div>
             <div className="nav-actions">
               {user ? (

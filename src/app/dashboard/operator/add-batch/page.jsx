@@ -1,5 +1,6 @@
 "use client";
 
+import ImageField from "@/components/dashboard/ImageField";
 import { useState } from "react";
 import { crops as demoCrops, districts } from "@/data/krishihaat";
 import { toast } from "sonner";
@@ -50,7 +51,7 @@ export default function AddBatchPage() {
       <label><span>Farm name</span><input value={session.user.farmName || ""} readOnly /></label><label><span>Crop</span><select name="cropId" required defaultValue=""><option value="">{cropsLoading ? "Loading crops…" : cropsError ? "Crops are unavailable" : "Select crop"}</option>{!cropsLoading && crops.filter((crop) => crop.isActive).map((crop) => <option key={crop.id} value={crop.id}>{crop.name}</option>)}</select></label>
       <label className="full-field"><span>Title</span><input name="title" required maxLength={120} placeholder="Rajshahi Himsagar Mango, early harvest" /></label>
       <label className="full-field"><span>Description</span><textarea name="description" required maxLength={1200} placeholder="Tell buyers about quality, growing method and packing." /></label>
-      <label className="full-field"><span>Image URL</span><input name="image" type="url" required placeholder="https://..." /></label>
+      <ImageField required />
       <label><span>District</span><select name="district" required defaultValue=""><option value="">Select district</option>{districts.map((district) => <option key={district}>{district}</option>)}</select></label><label><span>Harvest date</span><input name="harvestDate" type="date" min={new Date().toISOString().slice(0,10)} required /></label>
       <label><span>Total kg</span><input name="totalKg" type="number" min="1" step="1" required /></label><label><span>Price per kg</span><input name="pricePerKg" type="number" min="1" step="1" required /></label>
       <label><span>Minimum order</span><input name="minOrderKg" type="number" min="1" step="1" required /></label><label><span>Delivery charge</span><input name="deliveryCharge" type="number" min="0" step="1" required /></label>

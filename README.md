@@ -1,67 +1,57 @@
 # KrishiHaat
 
-KrishiHaat is a farm-to-home harvest pre-order platform for verified farmer groups and city buyers. Buyers reserve upcoming produce in kilograms, operators manage harvest batches and fulfilment, and admins manage crops and users.
+KrishiHaat is a farm-to-home harvest pre-order platform for Bangladesh. Verified farmer groups list an upcoming harvest, and city buyers pre-order it by the kg before it is picked. Farmers know the demand early, and buyers get traceable produce at a fair price.
 
-## Live deployment
+## Live site
 
-Add the deployed frontend URL here after deployment.
+- Client: https://krishihaat-two.vercel.app
+- Server: https://krishihaat-backend-ten.vercel.app
+- Client repository: https://github.com/muhtasim4you/KrishiHaat
+- Server repository: https://github.com/muhtasim4you/KrishiHaat-Backend
+
+## Test accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | _add before submitting_ | _add before submitting_ |
+| Operator (verified) | rahim.operator@example.com | _add before submitting_ |
+| Buyer | mina.buyer@example.com | _add before submitting_ |
+
+Stripe runs in test mode. Pay with card `4242 4242 4242 4242`, any future expiry date and any CVC.
 
 ## Key features
 
-- Responsive public marketplace with harvest search, category/district filters and pagination UI
-- Batch details, live price summary and Stripe-ready pre-order flow
-- BetterAuth email/password and Google login
-- Buyer, operator and admin dashboard layouts
-- Operator verification and batch management screens
-- Admin crop, user, batch and transaction management screens
-- Gemini-powered AI chatbot
-- Loading, 404 and Stripe success/fail/cancel states
-- Sonner toasts and role-specific mock/demo data for frontend development
+- Email/password and Google login with BetterAuth, and three roles: buyer, operator and admin
+- Operators must be verified by an admin before they can create or manage batches
+- Harvest search, category and district filters, sorting and pagination, all on the server and kept in the URL
+- Pre-orders with a live price summary and Stripe Checkout, validated on the server
+- Stock drops only after a validated payment, with an atomic update that prevents overselling
+- Batch status flow (open, dispatched, delivered or cancelled) that updates every order of the batch
+- Buyer, operator and admin dashboards with statistics from MongoDB aggregation
+- Loading, empty, error and 404 states, toasts and confirmation dialogs
 
-## Development
+## AI feature: Harvest Assistant
+
+Buyers open the assistant from **AI Assistant** in the navbar or the chat button on any page. They can ask questions such as "I need 10 kg of mango in Dhaka this month", in Bangla or English. The Express server sends Google Gemini the question together with the current open batches and crop list, so it recommends real harvests, prices and dates. The Gemini API key stays on the server.
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Create a `.env` file:
 
-## Scripts
-
-- `npm run dev` - start Next.js development mode
-- `npm run build` - create a production build
-- `npm run lint` - run ESLint
-- `npm run start` - start the production server
-
-## Environment variables
-
-Create a `.env` file in the project root with the required variables. Never commit real credentials.
-
-## Payment
-
-The frontend uses a Stripe-ready checkout contract. SSLCommerz was replaced by Stripe for this implementation. The Express backend should create Stripe Checkout sessions from server-calculated order totals and expose success/cancel webhook handling.
-
-## Backend API handoff
-
-Set `NEXT_PUBLIC_API_URL` to the Express API origin. The frontend’s API helper obtains a BetterAuth JWT from `/api/auth/token` and sends protected calls as `Authorization: Bearer <token>`.
-
-- `GET /api/batches?search=&category=&district=&sort=&page=&limit=&availableOnly=` returns `{ batches, total, page, totalPages }`. Set `availableOnly=true` to exclude batches with no remaining stock; the homepage requests six soonest available batches.
-- `GET /api/batches/:id` returns a batch.
-- `POST /api/orders` accepts `{ batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress }` and returns a Stripe `checkoutUrl`; amount and availability must be recalculated on the server.
-- `GET /api/payments/stripe/session?session_id=` returns the verified order after the Stripe webhook confirms payment.
-- Buyer: `GET /api/orders/my`, `GET /api/payments/my`.
-- Operator: `GET /api/operator/stats`, `GET /api/batches/my`, `POST /api/batches`, `PATCH /api/batches/:id`, `DELETE /api/batches/:id`, `PATCH /api/batches/:id/status`, `GET /api/batches/:id/orders`.
-- Admin: `GET/POST /api/crops`, `PATCH/DELETE /api/crops/:id`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/verify`, `GET /api/admin/batches`, `GET /api/admin/payments`, `GET /api/admin/stats`.
-
-Local sample data is only a frontend preview; real operations require these backend endpoints.
+| Variable | Purpose |
+| --- | --- |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | BetterAuth secret and the client URL |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | Database used by BetterAuth |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google login |
+| `NEXT_PUBLIC_APP_URL` | Client URL |
+| `NEXT_PUBLIC_API_URL` | Express server URL |
+| `NEXT_PUBLIC_IMGBB_API_KEY` | Optional, enables image uploads through ImgBB |
 
 ## Packages
 
-- Next.js 16 / React 19
-- BetterAuth and MongoDB adapter
-- Tailwind CSS / HeroUI styles
-- Framer Motion
-- Recharts
-- Sonner
-- Lucide React
+Next.js, React, BetterAuth, `@better-auth/mongo-adapter`, MongoDB, Tailwind CSS, HeroUI styles, Framer Motion, Recharts, Sonner and Lucide React.

@@ -24,7 +24,7 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || "The request could not be completed.");
+    throw Object.assign(new Error(body.message || "The request could not be completed."), { status: response.status });
   }
   if (response.status === 204) return null;
   const body = await response.text();

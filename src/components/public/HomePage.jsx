@@ -12,7 +12,6 @@ import BatchCard from "./BatchCard";
 export default function HomePage() {
   const previewBatches = batches
     .filter((batch) => batch.status === "open" && batch.availableKg > 0)
-    .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
     .slice(0, 6);
   const [remoteState, setRemoteState] = useState({ loading: Boolean(API_BASE_URL), data: [], error: null });
   const [revision, setRevision] = useState(0);
@@ -22,14 +21,10 @@ export default function HomePage() {
   useEffect(() => {
     if (!API_BASE_URL) return;
     const controller = new AbortController();
-    apiRequest("/api/batches?limit=6&sort=soonest&availableOnly=true", { signal: controller.signal })
+    apiRequest("/api/batches?limit=6&sort=latest&availableOnly=true", { signal: controller.signal })
       .then((result) => {
         if (!Array.isArray(result?.batches)) throw new Error("The harvest list response was invalid.");
-        const available = result.batches
-          .filter((batch) => batch.status === "open" && Number(batch.availableKg) > 0)
-          .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
-          .slice(0, 6);
-        setRemoteState({ loading: false, data: available, error: null });
+        setRemoteState({ loading: false, data: result.batches, error: null });
       })
       .catch((error) => {
         if (error.name !== "AbortError") setRemoteState({ loading: false, data: [], error: error.message });
