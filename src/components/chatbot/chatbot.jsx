@@ -70,7 +70,7 @@ export default function Chatbot() {
           <div className="chat-panel-body" aria-live="polite">
             {messages.map((message, index) => <p key={index} className={`chat-bubble ${message.role}`}>{message.content}</p>)}
             {isLoading && <p className="chat-bubble assistant">Looking through the harvests…</p>}
-            {error && <p className="field-error" role="alert">{error}</p>}
+            {error && <p className="input-error" role="alert">{error}</p>}
             <div ref={messagesEndRef} />
           </div>
           {role === "user" ? (

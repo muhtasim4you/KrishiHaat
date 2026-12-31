@@ -16,7 +16,7 @@ export default function BatchDetailsPage({ params }) {
   const [remoteState, setRemoteState] = useState(null);
   const { data: session } = useSession();
   const router = useRouter();
-  const [quantity, setQuantity] = useState(demoBatch?.minOrderKg || 1);
+  const [enteredQuantity, setQuantity] = useState(null);
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
@@ -32,6 +32,7 @@ export default function BatchDetailsPage({ params }) {
     return () => controller.abort();
   }, [resolvedParams.id]);
   const batch = API_BASE_URL ? remoteState?.batch : demoBatch;
+  const quantity = enteredQuantity ?? batch?.minOrderKg ?? 1;
   const loadingBatch = Boolean(API_BASE_URL && !remoteState);
 
   const soldOut = batch?.availableKg <= 0;
@@ -109,7 +110,7 @@ export default function BatchDetailsPage({ params }) {
                 <label><span>Delivery district</span><select value={district} onChange={(event) => setDistrict(event.target.value)}><option value="">Select district</option>{districts.map((item) => <option key={item}>{item}</option>)}</select></label>
                 <label><span>Delivery address</span><textarea value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Area, road and house" /></label>
                 <label><span>Quantity (kg)</span><input type="number" step="1" min={batch.minOrderKg} max={batch.availableKg} value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
-                {quantityError && <p className="field-error">{quantityError}</p>}
+                {quantityError && <p className="input-error">{quantityError}</p>}
                 <div className="price-summary"><div><span>{quantity || 0} kg × ৳{batch.pricePerKg}</span><strong>৳{(Number(quantity) || 0) * batch.pricePerKg}</strong></div><div><span>Delivery</span><strong>৳{batch.deliveryCharge}</strong></div><div className="total"><span>Total</span><strong>৳{total}</strong></div></div>
                 <button className="button button-primary button-full" type="submit" disabled={busy || !preorderAllowed || Boolean(quantityError)}>{busy ? "Opening Stripe…" : "Pre-order Now"}</button>
               </form>
