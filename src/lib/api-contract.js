@@ -1,6 +1,6 @@
 import { batches as demoBatchSource } from "@/data/krishihaat";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 export async function getAuthToken() {
   const response = await fetch("/api/auth/token", { credentials: "include" });
