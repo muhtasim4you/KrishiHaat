@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { crops, districts } from "@/data/krishihaat";
+import { crops as demoCrops, districts } from "@/data/krishihaat";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api-contract";
+import { useApiData } from "@/lib/use-api-data";
 
 export default function AddBatchPage() {
   const [busy, setBusy] = useState(false);
   const { data: session } = useSession();
+  const { data: crops, error: cropsError, loading: cropsLoading } = useApiData("/api/crops", demoCrops, { dataKey: "crops" });
   async function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -45,7 +47,7 @@ export default function AddBatchPage() {
   return <div><div className="dashboard-heading"><div><p>Verified operator</p><h1>Add a Harvest Batch</h1></div></div><section className="dashboard-panel form-panel"><form onSubmit={submit} className="auth-form">
     <div className="form-grid">
       <label><span>Operator name</span><input value={session.user.name || ""} readOnly /></label><label><span>Email</span><input value={session.user.email || ""} readOnly /></label>
-      <label><span>Farm name</span><input value={session.user.farmName || ""} readOnly /></label><label><span>Crop</span><select name="cropId" required defaultValue=""><option value="">Select crop</option>{crops.filter((crop) => crop.isActive).map((crop) => <option key={crop.id} value={crop.id}>{crop.name}</option>)}</select></label>
+      <label><span>Farm name</span><input value={session.user.farmName || ""} readOnly /></label><label><span>Crop</span><select name="cropId" required defaultValue=""><option value="">{cropsLoading ? "Loading crops…" : cropsError ? "Crops are unavailable" : "Select crop"}</option>{!cropsLoading && crops.filter((crop) => crop.isActive).map((crop) => <option key={crop.id} value={crop.id}>{crop.name}</option>)}</select></label>
       <label className="full-field"><span>Title</span><input name="title" required maxLength={120} placeholder="Rajshahi Himsagar Mango, early harvest" /></label>
       <label className="full-field"><span>Description</span><textarea name="description" required maxLength={1200} placeholder="Tell buyers about quality, growing method and packing." /></label>
       <label className="full-field"><span>Image URL</span><input name="image" type="url" required placeholder="https://..." /></label>

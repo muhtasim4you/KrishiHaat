@@ -20,8 +20,10 @@ export function useApiData(path, fallback, { authenticated = false, dataKey } = 
   }, [path, authenticated, fallback, dataKey, revision]);
 
   const current = state.path === path;
+  // Never present sample rows as real data when the live API fails.
+  const unavailable = Array.isArray(fallback) ? [] : fallback;
   return {
-    data: current && !state.error ? state.data : fallback,
+    data: !current ? fallback : state.error ? unavailable : state.data,
     error: current ? state.error : null,
     loading: Boolean(API_BASE_URL && !current),
     refresh,

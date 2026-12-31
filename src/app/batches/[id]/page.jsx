@@ -16,7 +16,7 @@ export default function BatchDetailsPage({ params }) {
   const [remoteState, setRemoteState] = useState(null);
   const { data: session } = useSession();
   const router = useRouter();
-  const [quantity, setQuantity] = useState(batch?.minOrderKg || 1);
+  const [quantity, setQuantity] = useState(demoBatch?.minOrderKg || 1);
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");

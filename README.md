@@ -36,7 +36,7 @@ Open `http://localhost:3000`.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` for client variables and keep server secrets in `.env`. Never commit real credentials.
+Create a `.env` file in the project root with the required variables. Never commit real credentials.
 
 ## Payment
 

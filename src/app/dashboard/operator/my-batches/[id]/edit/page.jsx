@@ -2,7 +2,7 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
-import { batches, crops, districts } from "@/data/krishihaat";
+import { batches, crops as demoCrops, districts } from "@/data/krishihaat";
 import { useApiData } from "@/lib/use-api-data";
 import { apiRequest } from "@/lib/api-contract";
 import { useSession } from "@/lib/auth-client";
@@ -12,6 +12,7 @@ export default function EditBatchPage({ params }) {
   const { id } = use(params);
   const fallbackBatch = batches.find((batch) => batch.id === id);
   const { data: batch, error, loading } = useApiData(`/api/batches/${id}`, fallbackBatch, { authenticated:true, dataKey:"batch" });
+  const { data: crops, error: cropsError, loading: cropsLoading } = useApiData("/api/crops", demoCrops, { dataKey:"crops" });
   const { data: session } = useSession();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -50,12 +51,12 @@ export default function EditBatchPage({ params }) {
     }
   }
 
-  if (loading) return <div className="empty-state"><span className="loading-mark"/><p>Loading batch…</p></div>;
-  if (error || !batch) return <div className="empty-state"><h2>Batch unavailable</h2><p>{error || "This batch was not found."}</p></div>;
+  if (loading || cropsLoading) return <div className="empty-state"><span className="loading-mark"/><p>Loading batch…</p></div>;
+  if (error || cropsError || !batch) return <div className="empty-state"><h2>Batch unavailable</h2><p>{error || cropsError || "This batch was not found."}</p></div>;
   if (batch.status !== "open" || !session?.user?.isVerified) return <div className="empty-state"><h2>This batch cannot be edited</h2><p>Only verified owners can edit batches while their status is open.</p></div>;
 
   return <div><div className="dashboard-heading"><div><p>Edit open harvest</p><h1>{batch.title}</h1></div></div><section className="dashboard-panel form-panel"><form onSubmit={submit} className="auth-form"><div className="form-grid">
-    <label><span>Crop</span><select name="cropId" defaultValue={batch.cropId} required>{crops.filter((crop)=>crop.isActive).map((crop)=><option value={crop.id} key={crop.id}>{crop.name}</option>)}</select></label>
+    <label><span>Crop</span><select name="cropId" defaultValue={batch.cropId} required>{crops.filter((crop)=>crop.isActive||crop.id===batch.cropId).map((crop)=><option value={crop.id} key={crop.id}>{crop.name}</option>)}</select></label>
     <label><span>District</span><select name="district" defaultValue={batch.district} required>{districts.map((district)=><option key={district}>{district}</option>)}</select></label>
     <label className="full-field"><span>Title</span><input name="title" defaultValue={batch.title} required/></label>
     <label className="full-field"><span>Description</span><textarea name="description" defaultValue={batch.description} required/></label>
