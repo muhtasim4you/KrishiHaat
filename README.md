@@ -13,9 +13,9 @@ KrishiHaat is a farm-to-home harvest pre-order platform for Bangladesh. Verified
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Admin | _add before submitting_ | _add before submitting_ |
-| Operator (verified) | rahim.operator@example.com | _add before submitting_ |
-| Buyer | mina.buyer@example.com | _add before submitting_ |
+| Admin | admin@krishihaat.com | Admin@123 |
+| Operator (verified) | rakib@gmail.com | Rakib@123 |
+| Buyer | Muhtasim@gmail.com | Muhtasim@123 |
 
 Stripe runs in test mode. Pay with card `4242 4242 4242 4242`, any future expiry date and any CVC.
 
