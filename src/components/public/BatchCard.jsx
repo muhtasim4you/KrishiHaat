@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { CalendarDays, MapPin, PackageCheck } from "lucide-react";
+import { CalendarDays, MapPin, PackageCheck, Store } from "lucide-react";
 
 export default function BatchCard({ batch, index = 0 }) {
   const soldOut = batch.availableKg <= 0;
@@ -18,6 +18,7 @@ export default function BatchCard({ batch, index = 0 }) {
         <p className="batch-crop">{batch.cropName}</p>
         <h3>{batch.title}</h3>
         <div className="batch-meta">
+          <span><Store size={15} /> {batch.farmName}</span>
           <span><MapPin size={15} /> {batch.district}</span>
           <span><CalendarDays size={15} /> {new Date(batch.harvestDate).toLocaleDateString("en-BD", { month: "short", day: "numeric", year: "numeric" })}</span>
         </div>
