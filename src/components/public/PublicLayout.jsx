@@ -59,7 +59,6 @@ export default function PublicLayout({ children }) {
               {[
                 ["/", "Home"],
                 ["/batches", "Harvest Batches"],
-                ["/assistant", "AI Assistant"],
                 ["/about", "About"],
               ].map(([href, label]) => (
                 <Link key={href} href={href} onClick={() => setMenuOpen(false)} className={pathname === href || (href === "/batches" && pathname.startsWith("/batches/")) ? "active" : ""}>{label}</Link>
@@ -102,7 +101,6 @@ export default function PublicLayout({ children }) {
             <h3>Explore</h3>
             <Link href="/batches">Harvest Batches</Link>
             <Link href="/about">How it works</Link>
-            <Link href="/assistant">AI Assistant</Link>
           </div>
           <div>
             <h3>Crop categories</h3>
