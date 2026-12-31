@@ -17,6 +17,16 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     },
   },
+  plugins: [jwt()],
+
+  session: {
+    cookieCache: {
+      enabled: true,
+      strategy: "jwt",
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+    },
+  },
+
   user: {
     additionalFields: {
       role: { type: "string", required: false, defaultValue: "user", input: true },
